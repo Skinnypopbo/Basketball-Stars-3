@@ -1,0 +1,534 @@
+-- // AUTH END \\
+
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "BasketBall Stars 3 | PAID",
+    LoadingTitle = "KATHUB | Premium",
+    LoadingSubtitle = "by Salty",
+    Theme = "Default",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = nil,
+        FileName = "BasketballConfig"
+    },
+    Discord = {
+        Enabled = false,
+        Invite = "noinvitelink",
+        RememberJoins = true
+    },
+    KeySystem = false
+})
+
+--Tabs
+local MainTab = Window:CreateTab("Main", "home")
+local PlayerTab = Window:CreateTab("Player", 4483362458) -- Title, Image
+local MiscTab = Window:CreateTab("Misc", 4483362458) -- Title, Image
+
+--section
+MainTab:CreateSection("Main")
+PlayerTab:CreateSection("Player")
+MiscTab:CreateSection("Misc")
+
+local shotQuality = 1
+
+MainTab:CreateDropdown({
+    Name = "Shot Quality",
+    Options = {"Perfect", "Decent", "Bad", "Random"},
+    CurrentOption = "Perfect",
+    Flag = "ShotQuality",
+    Callback = function(Value)
+        if Value == "Perfect" then
+            shotQuality = 1
+        elseif Value == "Decent" then
+            shotQuality = 0.7
+        elseif Value == "Bad" then
+            shotQuality = 0.3
+        elseif Value == "Random" then
+            shotQuality = "random"
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Auto Time",
+    CurrentValue = false,
+    Flag = "AutoTime",
+    Callback = function(Value)
+        if Value then
+            local mt = getrawmetatable(game)
+            local old = mt.__namecall
+            setreadonly(mt, false)
+
+            mt.__namecall = newcclosure(function(self, ...)
+                local args = {...}
+                local method = getnamecallmethod()
+
+                if method == "FireServer" and tostring(self) == "BallEvent" and (args[2] == "shoot" or args[2] == "dunk") then
+                    if shotQuality == "random" then
+                        args[3] = math.random(30, 100) / 100
+                    else
+                        args[3] = shotQuality
+                    end
+                    return old(self, unpack(args))
+                end
+
+                return old(self, ...)
+            end)
+
+            setreadonly(mt, true)
+
+            local scriptValues
+            for _, v in pairs(getgc(true)) do
+                if type(v) == "table" and rawget(v, "shootingGui") and rawget(v, "move") then
+                    scriptValues = v
+                    break
+                end
+            end
+
+            game:GetService("RunService").RenderStepped:Connect(function()
+                if scriptValues and scriptValues.shootingGui and scriptValues.shootingGui.Enabled and scriptValues.move then
+                    scriptValues.move.Size = UDim2.new(0.8, 0, 0.975, 0)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:CreateButton({
+    Name = "Easier Moving Shots",
+    Callback = function()
+        local old
+        old = hookmetamethod(game, "__namecall", function(self, ...)
+            local args = {...}
+            local method = getnamecallmethod()
+
+            if method == "FireServer" and self.Name == "BallEvent" and args[2] == "shoot" then
+                if type(args[6]) == "table" then
+                    args[5] = 0
+                    args[6] = 1
+                end
+                return old(self, unpack(args))
+            end
+
+            return old(self, ...)
+        end)
+    end
+})
+
+MiscTab:CreateButton({
+    Name = "No Steal Cooldown",
+    Callback = function()
+        local mod = require(game.Players.LocalPlayer.PlayerScripts.BallFunctions)
+        local vals = require(game.Players.LocalPlayer.PlayerScripts.BallValues)
+        spawn(function()
+            while wait() do
+                if vals.currentAnim == "Steal" then
+                    vals.defensiveCooldown = false
+                end
+            end
+        end)
+    end
+})
+
+PlayerTab:CreateButton({
+    Name = "Infinite Stamina",
+    Callback = function()
+        local mt = getrawmetatable(game)
+        local old = mt.__namecall
+        setreadonly(mt, false)
+
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+        local PlayerScripts = LocalPlayer:FindFirstChild("PlayerScripts")
+        local BallFunctions = require(PlayerScripts:FindFirstChild("BallFunctions"))
+        local BallValues = require(PlayerScripts:FindFirstChild("BallValues"))
+
+        BallFunctions.useStamina = function(...)
+            BallValues.stamina = 100
+            BallValues.staminaMove.Size = UDim2.new(1, 0, 0.8, 0)
+            BallValues.staminaMove2.Size = BallValues.staminaMove.Size
+            return
+        end
+
+        game:GetService("RunService").RenderStepped:Connect(function()
+            BallValues.stamina = 100
+            BallValues.staminaMove.Size = UDim2.new(1, 0, 0.8, 0)
+            BallValues.staminaMove2.Size = BallValues.staminaMove.Size
+        end)
+
+        setreadonly(mt, true)
+    end
+})
+
+MiscTab:CreateButton({
+    Name = "Unlock Potential Badges",
+    Callback = function()
+        local p = game:GetService("ReplicatedStorage").Modules.Values
+        local m = require(p)
+
+        for b, c in pairs(m.badgeUpgrades) do
+            m.badgeUpgrades[b] = 0
+        end
+
+        Rayfield:Notify({
+            Title = "Unlock Badges",
+            Content = "Won't work unless you have badge points",
+            Duration = 5,
+            Image = "bell"
+        })
+    end
+})
+
+local isHighArcing = false
+
+MainTab:CreateButton({
+    Name = "High Shot Arc",
+    Callback = function()
+        if isHighArcing then
+            isHighArcing = false
+        else
+            isHighArcing = true
+            local mt = getrawmetatable(game)
+            setreadonly(mt, false)
+            local nc = mt.__namecall
+
+            mt.__namecall = newcclosure(function(self, ...)
+                local a = {...}
+                local method = getnamecallmethod()
+                if method == "FireServer" and tostring(self) == "BallEvent" then
+                    if typeof(a[6]) == "table" and typeof(a[6][2]) == "Vector3" then
+                        a[6][2] = Vector3.new(a[6][2].X, 35, a[6][2].Z)
+                    end
+                    return nc(self, unpack(a))
+                end
+                return nc(self, ...)
+            end)
+
+            setreadonly(mt, true)
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Anti Pushed",
+    CurrentValue = false,
+    Flag = "AntiPush",
+    Callback = function(Value)
+        local a = require(game:GetService("ReplicatedStorage").Modules.Values)
+        if Value then
+            a.baseSliders["intimidatorPush"] = -1
+            a.baseSliders["pushAmount"] = -1
+        else
+            a.baseSliders["intimidatorPush"] = -4.5
+            a.baseSliders["pushAmount"] = -8
+        end
+    end
+})
+
+local ballMagConnection
+
+PlayerTab:CreateToggle({
+    Name = "Ball Mag",
+    CurrentValue = false,
+    Flag = "BallMag",
+    Callback = function(Value)
+        if Value then
+            local Players = game:GetService("Players")
+            local RunService = game:GetService("RunService")
+            
+            local function magBall(ball)
+                local char = Players.LocalPlayer.Character
+                if ball and ball.Parent and char then
+                    local arm = char:FindFirstChild("hit")
+                    if arm then
+                        firetouchinterest(arm, ball, 0)
+                        firetouchinterest(arm, ball, 1)
+                    end
+                end
+            end
+            
+            ballMagConnection = RunService.Heartbeat:Connect(function()
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("Part") and v.Name == "Ball" then
+                        magBall(v)
+                    end
+                end
+            end)
+        else
+            if ballMagConnection then
+                ballMagConnection:Disconnect()
+                ballMagConnection = nil
+            end
+        end
+    end
+})
+
+MainTab:CreateToggle({
+    Name = "Auto Block",
+    CurrentValue = false,
+    Flag = "AutoBlock",
+    Callback = function(Value)
+        if Value then
+            local p = game.Players.LocalPlayer
+            local c = p.Character or p.CharacterAdded:Wait()
+            local vim = game:GetService("VirtualInputManager")
+            local ids = {
+                ["15625460755"] = true,
+                ["15640551795"] = true,
+                ["15640621238"] = true,
+                ["15933297660"] = true,
+                ["15933244201"] = true,
+                ["16792383527"] = true
+            }
+
+            game:GetService("RunService").Heartbeat:Connect(function()
+                if not c or not c:FindFirstChild("HumanoidRootPart") then
+                    return
+                end
+                local h = c:FindFirstChildOfClass("Humanoid")
+                if not h then
+                    return
+                end
+
+                for _, v in pairs(game.Players:GetPlayers()) do
+                    if v ~= p and v.Character and v.Character:FindFirstChild("HumanoidRootPart") and v.Character:FindFirstChildOfClass("Humanoid") and v.Team ~= p.Team then
+                        local d = (c.HumanoidRootPart.Position - v.Character.HumanoidRootPart.Position).Magnitude
+                        if d <= 6.5 then
+                            for _, t in pairs(v.Character:FindFirstChildOfClass("Humanoid"):GetPlayingAnimationTracks()) do
+                                if ids[t.Animation.AnimationId:match("%d+$")] then
+                                    vim:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+})
+
+MiscTab:CreateToggle({
+    Name = "Ball Visualizer",
+    CurrentValue = false,
+    Flag = "Visualizer",
+    Callback = function(Value)
+        _G.VisualizerEnabled = Value
+        if Value then
+            if not _G.VisualizerConnection then
+                _G.VisualizerConnection = game:GetService("RunService").RenderStepped:Connect(function()
+                    if not _G.VisualizerEnabled then return end
+                    if not _G.VisualizerParts then _G.VisualizerParts = {} end
+                    for _,v in ipairs(_G.VisualizerParts) do v:Destroy() end
+                    _G.VisualizerParts = {}
+                    local a = workspace:FindFirstChild("Balls")
+                    if a then
+                        for _,b in ipairs(a:GetChildren()) do
+                            if b:IsA("BasePart") then
+                                local c = b.AssemblyLinearVelocity or b.Velocity
+                                local d = b.Position
+                                local e = workspace.Gravity
+                                local last
+                                for f = 1,40 do
+                                    local t = f * 0.08
+                                    local p = d + c * t + Vector3.new(0,-0.5*e*t*t,0)
+                                    if p.Y < 0 then break end
+                                    local s = Instance.new("Part")
+                                    s.Anchored = true
+                                    s.CanCollide = false
+                                    s.Size = Vector3.new(0.15 + f*0.01,0.15 + f*0.01,0.15 + f*0.01)
+                                    s.Position = p
+                                    s.Parent = workspace
+                                    s.Transparency = 0.1 + f/50
+                                    s.Color = Color3.new(1,1,1)
+                                    s.Material = Enum.Material.Neon
+                                    if last then
+                                        local l = Instance.new("Part")
+                                        l.Anchored = true
+                                        l.CanCollide = false
+                                        l.Size = Vector3.new(0.07,0.07,(p-last).Magnitude)
+                                        l.CFrame = CFrame.new((p+last)/2,p)
+                                        l.Parent = workspace
+                                        l.Transparency = 0.3 + f/60
+                                        l.Color = Color3.new(1,1,1)
+                                        l.Material = Enum.Material.Neon
+                                        table.insert(_G.VisualizerParts,l)
+                                    end
+                                    last = p
+                                    table.insert(_G.VisualizerParts,s)
+                                end
+                            end
+                        end
+                    end
+                end)
+            end
+        else
+            if _G.VisualizerConnection then
+                _G.VisualizerConnection:Disconnect()
+                _G.VisualizerConnection = nil
+            end
+            if _G.VisualizerParts then
+                for _,v in ipairs(_G.VisualizerParts) do v:Destroy() end
+                _G.VisualizerParts = {}
+            end
+        end
+    end
+})
+
+local AutoStealEnabled = false
+
+PlayerTab:CreateToggle({
+    Name = "Auto Steal",
+    CurrentValue = false,
+    Flag = "AutoSteal",
+    Callback = function(Value)
+        AutoStealEnabled = Value
+    end
+})
+
+local rs = game:GetService("RunService")
+local p = game.Players.LocalPlayer
+local c = p.Character or p.CharacterAdded:Wait()
+local h = c:WaitForChild("HumanoidRootPart")
+
+rs.RenderStepped:Connect(function()
+    if not AutoStealEnabled then return end
+
+    local ball = workspace:FindFirstChild("Balls") and workspace.Balls:FindFirstChild("Ball")
+    if ball and (ball.Position - h.Position).Magnitude <= 1 then
+        game:GetService("ReplicatedStorage"):WaitForChild("BallEvent"):FireServer(ball, "steal")
+    end
+
+    for _, b in pairs(workspace.Balls:GetChildren()) do
+        if b:IsA("BasePart") and b:FindFirstChild("Player") then
+            local plr = b.Player.Value
+            if plr and plr.Team ~= p.Team then
+                if (b.Position - h.Position).Magnitude <= 1.5 then
+                    game:GetService("ReplicatedStorage"):WaitForChild("BallEvent"):FireServer(b, "steal")
+                end
+            end
+        end
+    end
+end)
+
+
+
+local teleportPlaces = {
+    ["18638157143"] = "Beginner Server",
+    ["113454014057557"] = "Intermediate Server",
+    ["117737879114585"] = "Advanced Server",
+    ["18668109315"] = "Private Server",
+    ["15583100726"] = "Lobby",
+    ["138786645426705"] = "Afk Zone",
+    ["131054006918765"] = "Park",
+    ["111682393431323"] = "Rec Center"
+}
+
+for placeId, placeName in pairs(teleportPlaces) do
+    MainTab:CreateButton({
+        Name = placeName,
+        Callback = function()
+            game:GetService("TeleportService"):Teleport(tonumber(placeId), game.Players.LocalPlayer)
+        end
+    })
+end
+
+MainTab:CreateSection("Dunk Changer")
+
+local DunkChangerEnabled = false
+
+MainTab:CreateToggle({
+    Name = "Dunk Changer",
+    CurrentValue = false,
+    Flag = "DunkChanger",
+    Callback = function(Value)
+        DunkChangerEnabled = Value
+    end
+})
+
+local dunkAnimations = {
+    "2 Hand", "Tomahawk", "1 Hand", "Windmill", "Between", "Behind", "180", "Under", "360"
+}
+
+for _, dunkName in ipairs(dunkAnimations) do
+    MainTab:CreateButton({
+        Name = dunkName,
+        Callback = function()
+            _G.dunk = dunkName
+        end
+    })
+end
+
+local Players = game:GetService("Players")
+local chr = Players.LocalPlayer.Character or Players.LocalPlayer.CharacterAdded:Wait()
+local hum = chr:WaitForChild("Humanoid")
+
+_G.dunk = "Behind"
+
+local ids = {
+    ["2 Hand"] = "rbxassetid://16792383527",
+    ["Tomahawk"] = "rbxassetid://115440095914436",
+    ["1 Hand"] = "rbxassetid://18998519353",
+    ["Windmill"] = "rbxassetid://106278649589240",
+    ["Between"] = "rbxassetid://74345936965111",
+    ["Behind"] = "rbxassetid://120055472811741",
+    ["180"] = "rbxassetid://95017863158093",
+    ["Under"] = "rbxassetid://108988611725506",
+    ["360"] = "rbxassetid://72310933284051"
+}
+
+game:GetService("RunService").Heartbeat:Connect(function()
+    if not DunkChangerEnabled then return end
+    
+    for _, v in ipairs(hum:GetPlayingAnimationTracks()) do
+        for _, id in pairs(ids) do
+            if v.Animation.AnimationId == id and id ~= ids[_G.dunk] then
+                v:Stop()
+                v:Destroy()
+                local a = Instance.new("Animation")
+                a.AnimationId = ids[_G.dunk]
+                local track = hum:LoadAnimation(a)
+                track:Play()
+                track:AdjustSpeed(1.2)
+                return
+            end
+        end
+    end
+end)
+
+
+
+local HandlesSpeedValue = 16.25
+
+PlayerTab:CreateToggle({
+    Name = "Handles Speed Changer",
+    CurrentValue = false,
+    Flag = "HandlesSpeed",
+    Callback = function(Value)
+        local a = require(game:GetService("ReplicatedStorage").Modules.Values)
+        if Value then
+            a.baseSliders.handlesSpeed = HandlesSpeedValue
+        else
+            a.baseSliders.handlesSpeed = 16.25
+        end
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Handles Speed",
+    Range = {10, 25},
+    Increment = 0.25,
+    CurrentValue = 16.25,
+    Flag = "HandlesSpeedSlider",
+    Callback = function(Value)
+        HandlesSpeedValue = Value
+        if Rayfield.Flags and Rayfield.Flags["HandlesSpeed"] and Rayfield.Flags["HandlesSpeed"].CurrentValue then
+            local a = require(game:GetService("ReplicatedStorage").Modules.Values)
+            a.baseSliders.handlesSpeed = HandlesSpeedValue
+        end
+    end
+})
+
+
